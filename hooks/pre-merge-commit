@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CURRENT_BRANCH=$(git symbolic-ref --short -q HEAD || true)
+
+# Block any local merge commit into permanent/protected branches (main and dev)
+# Note: 'git pull --ff-only origin dev|main' does not trigger pre-merge-commit and remains allowed.
+if [[ "$CURRENT_BRANCH" =~ ^(main|master|trunk|dev)$ ]]; then
+  echo "ERROR pre-merge-commit: Local merges into '$CURRENT_BRANCH' are strictly forbidden."
+  echo "Run 'git merge --abort' and integrate changes exclusively via Pull Request on GitHub."
+  exit 1
+fi
+
+exit 0

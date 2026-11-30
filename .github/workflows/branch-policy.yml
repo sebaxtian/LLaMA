@@ -1,0 +1,26 @@
+name: Branch Policy
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  enforce-dev-to-main:
+    name: Enforce PR source is dev
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify pull request originates exclusively from dev
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [[ "$HEAD_REPO" != "$BASE_REPO" || "$HEAD_REF" != "dev" ]]; then
+            echo "::error::Pull Requests targeting 'main' must originate exclusively from '${BASE_REPO}:dev' (received '${HEAD_REPO}:${HEAD_REF}')."
+            exit 1
+          fi
+          echo "OK: Pull Request originates from '${BASE_REPO}:dev'."

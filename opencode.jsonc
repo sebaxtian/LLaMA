@@ -1,12 +1,11 @@
 {
   "$schema": "https://opencode.ai/config.json",
 
-  // Use the primary implementation agent for project changes.
-  "default_agent": "plan",
+  // Default to the read-only SDD orchestrator agent defined in .opencode/agents/sdd.md.
+  "default_agent": "sdd",
 
-  // MEMORY.md contains the project's operational context.
-  // AGENTS.md is discovered automatically by OpenCode.
-  "instructions": ["MEMORY.md"],
+  // Load supreme SDD governance documents. AGENTS.md is discovered automatically by OpenCode.
+  "instructions": ["sdd/constitution.md", "sdd/INDEX.md"],
 
   // Local llama.cpp server exposed through its OpenAI-compatible API.
   "providers": {
@@ -26,41 +25,65 @@
     },
   },
 
-  // Ignore local artifacts and the external llama.cpp checkout in the watcher.
+  // Ignore local operational artifacts, virtual environments, caches, and upstream llama.cpp in watcher.
   "watcher": {
     "ignore": [
+      ".venv/**",
+      "*.egg-info/**",
       "bin/**",
       "models/**",
       "llama.cpp/**",
       "logs/**",
       "results/**",
       "tmp/**",
+      "**/__pycache__/**",
+      ".pytest_cache/**",
+      ".mypy_cache/**",
+      ".ruff_cache/**",
     ],
   },
 
-  // Precedencia de permisos:
-  // - La denegación explícita prevalece sobre cualquier concesión.
-  // - La ruta más específica prevalece sobre la más general.
-  // - La ruta no declarada está denegada.
-  // - Una concesión de escritura no autoriza a declarar compuertas.
-  //
-  // The local llama.cpp checkout is reference-only and must not be edited.
+  // Permission precedence:
+  // - Explicit deny overrides any allow rule.
+  // - More specific paths override broader paths.
+  // - Undeclared sensitive paths remain denied.
+  // - Write permissions never grant authority to approve human Quality Gates (G1, G4, G6).
   "permissions": [
+    // Upstream repository and local runtime artifacts are immutable / non-editable.
     {
       "action": "edit",
-      "resource": "llama.cpp/*",
+      "resource": "llama.cpp/**",
       "effect": "deny",
     },
     {
       "action": "edit",
-      "resource": "bin/*",
+      "resource": "bin/**",
       "effect": "deny",
     },
     {
       "action": "edit",
-      "resource": "models/*",
+      "resource": "models/**",
       "effect": "deny",
     },
+    {
+      "action": "edit",
+      "resource": ".venv/**",
+      "effect": "deny",
+    },
+
+    // Read-only methodological reference corpora.
+    {
+      "action": "edit",
+      "resource": "docs/es/sdd/**",
+      "effect": "deny",
+    },
+    {
+      "action": "edit",
+      "resource": "docs/es/git_workflow/**",
+      "effect": "deny",
+    },
+
+    // Secrets and private key material.
     {
       "action": "read",
       "resource": ".env",
@@ -69,6 +92,48 @@
     {
       "action": "edit",
       "resource": ".env",
+      "effect": "deny",
+    },
+    {
+      "action": "read",
+      "resource": ".env.*",
+      "effect": "deny",
+    },
+    {
+      "action": "edit",
+      "resource": ".env.*",
+      "effect": "deny",
+    },
+    {
+      "action": "read",
+      "resource": "**/*.pem",
+      "effect": "deny",
+    },
+    {
+      "action": "read",
+      "resource": "**/*.key",
+      "effect": "deny",
+    },
+    {
+      "action": "read",
+      "resource": "**/*.secret",
+      "effect": "deny",
+    },
+
+    // Git history immutability and human-gated remote operations.
+    {
+      "action": "shell",
+      "resource": "git push --force*",
+      "effect": "deny",
+    },
+    {
+      "action": "shell",
+      "resource": "git push -f *",
+      "effect": "deny",
+    },
+    {
+      "action": "shell",
+      "resource": "git reset --hard*",
       "effect": "deny",
     },
     {
@@ -83,7 +148,7 @@
     },
   ],
 
-  // Official remote GitHub MCP server. The token is read from the environment.
+  // Official remote GitHub MCP server. Token is read strictly from environment variables.
   "mcp": {
     "servers": {
       "github-mcp": {
