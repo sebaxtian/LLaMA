@@ -1,14 +1,17 @@
 ---
-description: Resuelve ambigüedades de una spec (Etapa 3 Clarify)
+description: Stage 3 (Clarify) - Audit a draft spec for ambiguities, apply traceable patches, and prepare Gate G1 for Owner sign-off.
 agent: planner
 ---
 
-Resuelve las ambigüedades de la spec $ARGUMENTS siguiendo `docs/sdd/PROTOCOLO_OPERATIVO.md`.
+Load the `spec-driven-dev` and `ears-spec` skills.
 
-1. Audita `spec.md` en busca de vacíos de lógica, requisitos imprecisos, casos límite y contradicciones.
-2. Registra cada hallazgo como `AMB-001` en `clarify.md` con pregunta, respuesta, fecha UTC y responsable.
-3. Convierte las decisiones en nuevos `RF`/`CB` o en correcciones a `spec.md`.
-4. Aplica los parches y marca el apartado "Parches aplicados" como completado.
-5. Al cerrar, el estado pasa a `clarified` y se valida con `python tools\sdd\validate.py --spec SPEC-NNN --gate G1`.
+Perform a Zero-Assumption static audit of the target specification:
 
-No autorices `plan.md` hasta que `clarify.md` esté cerrado y los parches aplicados.
+$ARGUMENTS
+
+Required deliverables:
+
+1. Create or update `sdd/specs/SPEC-XXX-slug/clarify.md` listing every ambiguity (`AMB-NNN`), missing failure path (`IF ... THEN`), boundary condition, or constitutional gap.
+2. Present objective, numbered clarification questions to the Project Owner if unknowns remain.
+3. Apply approved resolutions as traceable patches to `spec.md`, updating `RF-xxx`, `CB-xxx`, and `CA-xxx` (`Covers:`) accordingly.
+4. When all items in `clarify.md` are checked `- [x]`, transition status to `clarified` and request explicit human Owner signature `[x] G1: Approved`. Never self-approve Gate G1.

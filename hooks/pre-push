@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REMOTE="$1"
+ZERO_OID="0000000000000000000000000000000000000000"
+
+while read -r LOCAL_REF LOCAL_OID REMOTE_REF REMOTE_OID; do
+  # Allow remote branch/tag deletion pushes
+  if [[ "$LOCAL_OID" == "$ZERO_OID" ]]; then
+    continue
+  fi
+
+  # 1. Block direct pushes to protected/permanent base branches (main and dev)
+  if [[ "$REMOTE_REF" =~ ^refs/heads/(main|master|trunk|dev)$ ]]; then
+    echo "ERROR pre-push: Direct push to protected branch '$REMOTE_REF' is forbidden."
+    echo "Workflow: branch from 'dev', open a PR into 'dev' on GitHub, and promote 'dev' -> 'main' via PR."
+    exit 1
+  fi
+
+  # 2. Enforce Gate G6 release tag rules (annotated SemVer tags anchored on remote main)
+  if [[ "$REMOTE_REF" =~ ^refs/tags/v ]]; then
+    if [[ ! "$REMOTE_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+      echo "ERROR pre-push: Release tag '$REMOTE_REF' must follow SemVer 2.0.0 format (vX.Y.Z)."
+      exit 1
+    fi
+
+    OBJ_TYPE=$(git cat-file -t "$LOCAL_OID" 2>/dev/null || echo "")
+    if [[ "$OBJ_TYPE" != "tag" ]]; then
+      echo "ERROR pre-push: Lightweight tag '$REMOTE_REF' is forbidden. Use: git tag -a vX.Y.Z -m \"...\"."
+      exit 1
+    fi
+
+    if ! git rev-parse --verify "refs/remotes/${REMOTE}/main" >/dev/null 2>&1; then
+      echo "ERROR pre-push: Cannot verify '${REMOTE}/main'. Run 'git fetch ${REMOTE} main' first."
+      exit 1
+    fi
+
+    TAG_COMMIT=$(git rev-parse "${LOCAL_OID}^{commit}" 2>/dev/null || echo "")
+    if [[ -z "$TAG_COMMIT" ]] || ! git merge-base --is-ancestor "$TAG_COMMIT" "refs/remotes/${REMOTE}/main"; then
+      echo "ERROR pre-push: Release tag '$REMOTE_REF' must point to a commit already on '${REMOTE}/main'."
+      exit 1
+    fi
+
+    continue
+  fi
+
+  # 3. Compute files added or modified in commits being pushed (ignores deletions)
+  if [[ "$REMOTE_OID" == "$ZERO_OID" ]]; then
+    CHANGED_FILES=$(git log "$LOCAL_OID" --not --remotes="$REMOTE" --diff-filter=AM --name-only --pretty=format: 2>/dev/null || true)
+  else
+    CHANGED_FILES=$(git log "${REMOTE_OID}..${LOCAL_OID}" --diff-filter=AM --name-only --pretty=format: 2>/dev/null || true)
+  fi
+
+  # 4. Detect non-empty Python executable code in src/, tools/, or main.py (ignores .gitkeep and 0-byte placeholders)
+  HAS_EXECUTABLE_CODE=0
+  while IFS= read -r FILE_PATH; do
+    [[ -z "$FILE_PATH" ]] && continue
+    if [[ "$FILE_PATH" =~ ^(src/.+\.py|tools/.+\.py|main\.py)$ ]]; then
+      FILE_SIZE=$(git cat-file -s "${LOCAL_OID}:${FILE_PATH}" 2>/dev/null || echo "0")
+      if [[ "$FILE_SIZE" =~ ^[0-9]+$ ]] && (( FILE_SIZE > 0 )); then
+        HAS_EXECUTABLE_CODE=1
+        break
+      fi
+    fi
+  done <<< "$CHANGED_FILES"
+
+  # 5. Enforce Gate G1 approval before pushing executable code
+  if (( HAS_EXECUTABLE_CODE == 1 )); then
+    if ! git grep -q '\[x\] G1: Approved' "$LOCAL_OID" -- 'sdd/specs/' 2>/dev/null; then
+      echo "ERROR pre-push: Non-empty executable Python code detected without '[x] G1: Approved' in sdd/specs/."
+      echo "Obtain human Owner Gate G1 approval in spec.md before pushing implementation code."
+      exit 1
+    fi
+  fi
+done
+
+exit 0

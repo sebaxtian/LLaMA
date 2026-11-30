@@ -1,15 +1,17 @@
 ---
-description: Descompone el plan en tareas atómicas (Etapa 5 Tasks)
+description: Stage 5 (Tasks) - Decompose plan.md into an acyclic atomic task graph (15-30 min) with 100% RF/CB -> CA -> T coverage for Gate G2.
 agent: planner
 ---
 
-Descompone el plan de la spec $ARGUMENTS en tareas siguiendo `docs/sdd/PROTOCOLO_OPERATIVO.md`.
+Load the `spec-driven-dev` skill.
 
-1. Lee `plan.md` (la spec debe estar en `planned`).
-2. Redacta `tasks.md` con la plantilla `docs/sdd/plantillas/tasks.md`.
-3. Cada tarea `T-001` debe ser atómica y contener: dependencias, requisitos cubiertos, archivos permitidos, estimación 15–30 min, comando de validación y checkbox.
-4. Verifica cobertura total: todo `RF`/`CB` con `CA` queda cubierto por al menos una tarea.
-5. Verifica que las dependencias sean acíclicas.
-6. El estado pasa a `tasked`; valida con `python tools\sdd\validate.py --spec SPEC-NNN --gate G2`.
+Verify `sdd/specs/SPEC-XXX-slug/plan.md` exists and Gate G1 is approved. Draft `sdd/specs/SPEC-XXX-slug/tasks.md` for:
 
-Una tarea no puede tocar archivos fuera de su campo `Archivos`.
+$ARGUMENTS
+
+Enforce strictly:
+
+- Acyclic dependency ordering: base contracts/models -> pure domain logic -> I/O adapters -> CLI entrypoints.
+- Each atomic task (`T-xxx`, 15-30 min) MUST include all 8 fields: ID & Title, Dependencies, Covered Requirements (`RF-xxx`, `CB-xxx`), Acceptance Criteria (`CA-xxx`), Authorized Files, Estimate, Automated Verification Command (`.venv`), and reserved Closure Evidence block.
+- Produce a deterministic bidirectional coverage check proving 100% `RF/CB -> CA -> T` coverage to pass **Gate G2**.
+- Transition status to `tasked` in `sdd/INDEX.md`. Do NOT write code or tests.

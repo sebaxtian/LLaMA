@@ -1,15 +1,18 @@
 ---
-description: Crea o reanuda la especificación de una feature (Etapa 2 Specify)
+description: Stage 2 (Specify) - Draft or update a pure-WHAT functional specification in formal EARS notation.
 agent: planner
 ---
 
-Crea o reanuda la especificación para $ARGUMENTS siguiendo `docs/sdd/PROTOCOLO_OPERATIVO.md`.
+Load the `spec-driven-dev`, `ears-spec`, and `git-sdd-workflow` skills.
 
-1. Determina el ID `SPEC-NNN` (usa `python tools\sdd\validate.py --next-id` si es nueva).
-2. Crea la carpeta `specs/NNN-slug/` y redacta `spec.md` con la plantilla `docs/sdd/plantillas/spec.md`.
-3. Requisitos funcionales en notación EARS; casos borde `CB-001`; criterios de aceptación `CA-001`.
-4. Rellena el frontmatter (id, título, estado `draft`, rama `feat/<nombre>`).
-5. Actualiza `specs/INDEX.md`.
-6. Valida con `python tools\sdd\validate.py --spec SPEC-NNN --gate G1`.
+Read `sdd/constitution.md` and `sdd/INDEX.md`. Draft or update `sdd/specs/SPEC-XXX-slug/spec.md` (status: `draft`, version: `0.1.0`) for the requested increment:
 
-No escribas código ni detalles técnicos en `spec.md`.
+$ARGUMENTS
+
+Enforce strictly:
+
+- Pure WHAT (problem domain only): zero file paths, classes, libraries, schemas, or CLI flags.
+- 100% of `RF-xxx` in deterministic EARS syntax; zero banned ambiguous terms.
+- Include explicit `Out of Scope`, `RNF-xxx`, `CB-xxx`, and `CA-xxx` closed with `Covers: RF-xxx, CB-xxx`.
+- Register the increment in `sdd/INDEX.md` and declare its dedicated branch (`feat|fix|refactor/SPEC-XXX-slug`).
+- Do NOT write `plan.md`, `tasks.md`, or any code.
