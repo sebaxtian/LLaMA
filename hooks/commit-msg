@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+COMMIT_MSG_FILE="$1"
+HEADER=$(head -n 1 "$COMMIT_MSG_FILE" | tr -d '\r')
+
+# Allow controlled Gate G5 revert commits executed on short-lived revert branches
+if [[ "$HEADER" =~ ^Revert\ \" ]]; then
+  exit 0
+fi
+
+# 1. Validate header length (max 72 chars) and forbid trailing period
+if (( ${#HEADER} > 72 )); then
+  echo "ERROR commit-msg: Header exceeds 72 characters (${#HEADER})."
+  exit 1
+fi
+
+if [[ "$HEADER" =~ \.$ ]]; then
+  echo "ERROR commit-msg: Header must not end with a period."
+  exit 1
+fi
+
+# 2. Validate Conventional Commits 1.0.0 format
+PATTERN="^(docs|test|feat|fix|refactor|chore)(\([a-z0-9_-]+\))?: [a-z0-9].+$"
+if [[ ! "$HEADER" =~ $PATTERN ]]; then
+  echo "ERROR commit-msg: Invalid Conventional Commits header."
+  echo "Expected: <type>(<scope>): <imperative description>"
+  echo "Allowed types: docs, test, feat, fix, refactor, chore"
+  exit 1
+fi
+
+TYPE=$(echo "$HEADER" | sed -E 's/^([a-z]+).*/\1/')
+DESC=$(echo "$HEADER" | sed -E 's/^[^:]+: //')
+FIRST_WORD=$(echo "$DESC" | awk '{print $1}')
+
+# 3. Require scope for code/test commits
+if [[ "$TYPE" =~ ^(feat|fix|test|refactor)$ ]]; then
+  if [[ ! "$HEADER" =~ ^(feat|fix|test|refactor)\([a-z0-9_-]+\): ]]; then
+    echo "ERROR commit-msg: Scope is mandatory for '$TYPE' commits (e.g., $TYPE(core): ...)."
+    exit 1
+  fi
+fi
+
+# 4. Enforce imperative present tense (reject common non-imperative verbs and WIP)
+if [[ "$FIRST_WORD" =~ ^(added|fixed|updated|changed|removed|implemented|refactored|created|adding|fixing|updating|changing|removing|working|wip)$ ]]; then
+  echo "ERROR commit-msg: Use imperative present tense (e.g., 'add', 'fix', 'implement'), not '$FIRST_WORD'."
+  exit 1
+fi
+
+# 5. Enforce RFC 822 traceability trailers on code/test commits
+if [[ "$TYPE" =~ ^(feat|fix|test|refactor)$ ]]; then
+  if ! grep -qE '^Spec-ID: SPEC-[0-9]{3,}[[:space:]]*$' "$COMMIT_MSG_FILE"; then
+    echo "ERROR commit-msg: Missing required trailer 'Spec-ID: SPEC-XXX'."
+    exit 1
+  fi
+  if ! grep -qE '^Task-ID: T-[0-9]{3,}[[:space:]]*$' "$COMMIT_MSG_FILE"; then
+    echo "ERROR commit-msg: Missing required trailer 'Task-ID: T-XXX'."
+    exit 1
+  fi
+  if ! grep -qE '^Requirement-Ref: RF-[0-9]{3,}[[:space:]]*$' "$COMMIT_MSG_FILE"; then
+    echo "ERROR commit-msg: Missing required trailer 'Requirement-Ref: RF-XXX'."
+    exit 1
+  fi
+fi
+
+# 6. Enforce Spec-ID on specification-scoped docs commits
+if [[ "$HEADER" =~ ^docs\((spec|clarify|plan|tasks|audit)\): ]]; then
+  if ! grep -qE '^Spec-ID: SPEC-[0-9]{3,}[[:space:]]*$' "$COMMIT_MSG_FILE"; then
+    echo "ERROR commit-msg: Missing required trailer 'Spec-ID: SPEC-XXX' for specification docs commit."
+    exit 1
+  fi
+fi
+
+exit 0

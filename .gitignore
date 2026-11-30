@@ -1,30 +1,53 @@
-# Dependencias y Versiones precompiladas de llama.cpp
-/bin/*
-!/bin/.gitkeep
-
-# Repositorio fuente local de llama.cpp
-/llama.cpp/
-
-# Configuración local del editor
-/.vscode/
-
-# Modelos descargados
-/models/*
-!/models/.gitkeep
-
-# Scripts versionables y marcador estructural de src
-!/src/.gitkeep
-
-# Resultados y temporales locales
-/.env
-/logs/
-/results/
-/tmp/
+# --- Operational local directories (never versioned) ---
+.vscode/
+llama.cpp/
+bin/*
+!bin/.gitkeep
+models/*
+!models/.gitkeep
+logs/*
+!logs/.gitkeep
+results/*
+!results/.gitkeep
+tmp/*
+!tmp/.gitkeep
 *.log
 *.tmp
 *.dmp
 
-# Caché de Python
+# --- Model weights and compiled binary safeguards ---
+*.gguf
+*.bin
+*.exe
+*.dll
+*.so
+*.dylib
+
+# --- Python environments, bytecode and tool caches ---
+.venv/
+venv/
 __pycache__/
 *.pyc
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
 
+# --- Secrets and machine-local settings ---
+.env
+.env.*
+*.pem
+*.key
+*.secret
+
+# --- OS and IDE artifacts ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/

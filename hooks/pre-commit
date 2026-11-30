@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# 0. Protect permanent base branches (main and dev) from direct local commits
+CURRENT_BRANCH=$(git symbolic-ref --short -q HEAD || true)
+if [[ "$CURRENT_BRANCH" =~ ^(main|master|trunk|dev)$ ]]; then
+  echo "ERROR pre-commit: Direct commits on protected branch '$CURRENT_BRANCH' are forbidden."
+  echo "Create a working branch from 'dev' (e.g., git checkout -b feat/SPEC-XXX-slug dev) and open a PR on GitHub."
+  exit 1
+fi
+
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR || true)
+ALL_STAGED=$(git diff --cached --name-only || true)
+
+if [[ -z "$ALL_STAGED" ]]; then
+  exit 0
+fi
+
+# 1. Block residual merge conflict markers in staged content
+if git diff --cached --unified=0 -- . ':!hooks/pre-commit' | grep -qE '^\+(<{7}|={7}|>{7})( |$)'; then
+  echo "ERROR pre-commit: Residual merge conflict markers detected in staged files."
+  exit 1
+fi
+
+# 2. Protect upstream llama.cpp/ immutability
+if echo "$ALL_STAGED" | grep -qE '^llama\.cpp/'; then
+  echo "ERROR pre-commit: Modifications inside upstream 'llama.cpp/' are strictly forbidden."
+  exit 1
+fi
+
+# 3. Protect read-only methodological reference corpora
+if [[ "${LLAMA_ALLOW_READONLY_INIT:-0}" != "1" ]]; then
+  if echo "$ALL_STAGED" | grep -qE '^docs/es/(sdd|git_workflow)/'; then
+    echo "ERROR pre-commit: 'docs/es/sdd/' and 'docs/es/git_workflow/' are read-only reference corpora."
+    echo "If performing the one-time initial corpus seed as Owner, run with LLAMA_ALLOW_READONLY_INIT=1."
+    exit 1
+  fi
+fi
+
+# 4. Enforce local RBAC atomicity: never mix spec/plan docs with executable code
+HAS_SPECS=$(echo "$ALL_STAGED" | grep -E '^sdd/specs/.+/(spec|clarify|plan)\.md$' || true)
+HAS_CODE=$(echo "$ALL_STAGED" | grep -E '^(src/|tools/|main\.py$)' || true)
+
+if [[ -n "$HAS_SPECS" && -n "$HAS_CODE" ]]; then
+  echo "ERROR pre-commit: Specification artifacts and executable code cannot be committed together."
+  echo "Commit spec/plan updates first, verify Gate G1/G2, then commit code separately."
+  exit 1
+fi
+
+# 5. Block secrets and credentials (explicitly allowing example.env)
+NON_EXAMPLE_STAGED=$(echo "$STAGED_FILES" | grep -vE '^example\.env$' || true)
+if echo "$NON_EXAMPLE_STAGED" | grep -qE '(^|/)\.env(\..+)?$|\.(pem|key|secret)$'; then
+  echo "ERROR pre-commit: Attempting to commit secrets or credentials (.env/.pem/.key/.secret)."
+  exit 1
+fi
+
+# 6. Safeguard against committing model weights or compiled binaries
+if echo "$STAGED_FILES" | grep -qE '\.(gguf|bin|exe|dll|so|dylib)$'; then
+  echo "ERROR pre-commit: Attempting to commit model weights or compiled binaries."
+  exit 1
+fi
+
+exit 0

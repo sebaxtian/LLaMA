@@ -1,13 +1,17 @@
 ---
-description: Muestra el estado de una spec, compuertas y siguiente acción
+description: Diagnose current SDD lifecycle stage, active specifications, Git branch state, and blocking Quality Gates (G1-G6).
 agent: sdd
 ---
 
-Muestra el estado de la spec $ARGUMENTS siguiendo `docs/sdd/PROTOCOLO_OPERATIVO.md`.
+Load the `spec-driven-dev` and `git-sdd-workflow` skills.
 
-1. Lee `specs/INDEX.md` y los artefactos de `specs/NNN-slug/`.
-2. Determina el estado actual a partir del frontmatter de `spec.md`.
-3. Indica qué compuerta es la siguiente y qué acción debe ejecutarse.
-4. Ejecuta `python tools\sdd\validate.py --spec SPEC-NNN` para un diagnóstico.
+Inspect `sdd/constitution.md`, `sdd/INDEX.md`, active folders under `sdd/specs/`, and current Git status/branch (read-only).
 
-No edites archivos. Reporta estado, compuerta pendiente y siguiente comando.
+Report concisely:
+
+1. Active SDD stage (1-7) and specification states.
+2. Current Git branch and working-tree hygiene.
+3. Quality Gate status (`G1-G6`) and any active blockers.
+4. Exact next recommended command or Owner approval required.
+
+Target context (optional): $ARGUMENTS

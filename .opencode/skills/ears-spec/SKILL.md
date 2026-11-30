@@ -1,34 +1,46 @@
 ---
 name: ears-spec
-description: Notación EARS para redactar requisitos funcionales no ambiguos en spec.md.
+description: Formal EARS (Easy Approach to Requirements Syntax) authoring rules, banned ambiguity blacklist, deterministic test mapping, and Zero-Assumption clarification protocol.
 ---
 
-# Notación EARS para `spec.md`
+# Skill: Formal EARS Specification & Clarification (`ears-spec`)
 
-Carga esta skill antes de redactar requisitos funcionales.
+Use this skill whenever authoring, patching, or auditing `sdd/specs/SPEC-XXX-slug/spec.md` and `clarify.md`.
 
-## Patrones
+## 1. Six Mandatory EARS Patterns
 
-| Tipo | Patrón |
-|---|---|
-| Ubiquitous | `El sistema DEBE <respuesta>`. |
-| Event-driven | `CUANDO <evento>, el sistema DEBE <respuesta>`. |
-| State-driven | `MIENTRAS <estado>, el sistema DEBE <respuesta>`. |
-| Unwanted | `SI <condición>, ENTONCES el sistema DEBE <respuesta>`. |
-| Optional | `DONDE <característica>, el sistema DEBE <respuesta>`. |
+100% of functional requirements (`RF-xxx`) MUST conform to one of these exact patterns:
 
-## Reglas
+1. **Ubiquitous:** `The <system> SHALL <observable response>.`
+2. **Event-Driven:** `WHEN <trigger/event>, the <system> SHALL <observable response>.`
+3. **State-Driven:** `WHILE <state/precondition>, the <system> SHALL <observable response>.`
+4. **Optional Feature:** `WHERE <feature/configuration enabled>, the <system> SHALL <observable response>.`
+5. **Unwanted Behavior / Exception:** `IF <anomalous condition/failure>, THEN the <system> SHALL <observable response>.`
+6. **Complex:** `WHILE <state>, WHEN <event>, [IF <exception>, THEN] the <system> SHALL <observable response>.`
 
-- Cada `RF` contiene una palabra normativa: `DEBE`, `NO DEBE`, `DEBERÍA` o `PUEDE`.
-- Cada umbral tiene número y unidad.
-- Léxico ambiguo prohibido: `TBD`, `TODO`, `por definir`, `etc.`, `y/o`, `apropiado`, `adecuado`, `óptimo`, `según sea necesario`, `cuando sea posible`.
-- Un requisito es atómico: expresa una única obligación verificable.
+## 2. Deterministic Mapping to Unit Tests
 
-## Ejemplo
+- `WHILE` -> **Arrange / Given** (initial state or fixture)
+- `WHEN` / `IF` -> **Act / When** (stimulus or fault injection)
+- `SHALL` -> **Assert / Then** (observable, verifiable outcome)
 
-```text
-### RF-001
-CUANDO el usuario inicia el menú, el sistema DEBE mostrar las opciones disponibles ordenadas alfabéticamente.
-```
+## 3. Banned Ambiguous Terms (Zero Tolerance)
 
-Cada `RF` debe tener un `CA` que lo verifique.
+Reject any requirement or acceptance criterion containing unquantified vague terms:
+`TODO`, `TBD`, `to be defined`, `appropriate`, `adequate`, `reasonable`, `optimal`, `fast`, `efficient`, `when possible`, `as needed`, `etc.`, `and/or`.
+
+Every limit, threshold, unit, and failure response MUST be explicitly quantifiable.
+
+## 4. Technical Purification Filter (WHAT Only)
+
+Strip all implementation details out of `spec.md` and defer them to `plan.md`:
+
+- No file paths, module names, classes, methods, or signatures.
+- No third-party library names, database DDL, JSON internals, or CLI flags.
+
+## 5. Zero-Assumption Clarification Protocol (`clarify.md`)
+
+1. Verify every `WHEN` happy path has matching `IF ... THEN` failure/edge-case coverage (`CB-xxx`).
+2. Check empty, null, boundary, duplicate, and out-of-range inputs.
+3. Log every finding as `AMB-NNN` with an objective question for the Project Owner.
+4. Apply confirmed answers as traceable patches directly to `spec.md`, keeping `CA-xxx` `Covers: RF-xxx, CB-xxx` 100% synchronized before requesting **Gate G1**.
