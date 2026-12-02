@@ -51,3 +51,6 @@ build/
 Thumbs.db
 desktop.ini
 .idea/
+
+# Graphify local output
+graphify-out/
