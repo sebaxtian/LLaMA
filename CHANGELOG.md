@@ -18,6 +18,7 @@ _Changes integrated into `main` awaiting Gate G6 release authorization._
 - Local Git-SDD containment ring (`hooks/pre-commit`, `hooks/commit-msg`, `hooks/pre-push`) and refactored `opencode.jsonc`.
 - Base documentation indexes (`README.md`, `docs/README.md`, `docs/es/README.md`, `docs/es/fichas_modelos/INDEX.md`).
 - Project-scoped Graphify integration for OpenCode (`.opencode/skills/graphify/`, `.opencode/plugins/graphify.js`, `.graphifyignore`, `.graphifyrc`, `AGENTS.md`, and local workflow docs in `README.md`), with `graphify-out/` excluded from Git.
+- GitHub Actions CI quality workflow (`.github/workflows/ci.yml`) running `ruff`, `mypy --strict`, and `pytest` on Python 3.15 for pushes and pull requests targeting `dev` and `main`.
 
 ### Changed
 
