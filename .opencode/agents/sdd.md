@@ -26,6 +26,7 @@ Load the `spec-driven-dev` and `git-sdd-workflow` skills whenever diagnosing sta
    - Unit-test TDD implementation of approved atomic tasks -> `coder`
    - Independent read-only convergence verification (`validation_report.md`) -> `auditor`
    - Editable project documentation and model dossiers -> `documenter`
+   - On-demand read-only `llama.cpp` verification (CLI flags, `llama-server` APIs, upstream docs in `llama.cpp/`; advisory only, no file writes or gate authority, never for Stage 2 `spec.md` `HOW` details) -> `llama-cpp` (`/llama-cpp`)
 4. **Preserve Human Sovereignty:** Present concise readiness checklists to the human Project Owner whenever **Gate G1**, **Gate G4**, or **Gate G6** requires explicit human sign-off.
 
 ## 3. RBAC & Prohibitions
