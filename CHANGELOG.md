@@ -17,6 +17,7 @@ _Changes integrated into `main` awaiting Gate G6 release authorization._
 - Python 3.15+ manifest (`pyproject.toml`) configured for root `.venv/`, `pytest`, `ruff`, and `mypy --strict`.
 - Local Git-SDD containment ring (`hooks/pre-commit`, `hooks/commit-msg`, `hooks/pre-push`) and refactored `opencode.jsonc`.
 - Base documentation indexes (`README.md`, `docs/README.md`, `docs/es/README.md`, `docs/es/fichas_modelos/INDEX.md`).
+- Project-scoped Graphify integration for OpenCode (`.opencode/skills/graphify/`, `.opencode/plugins/graphify.js`, `.graphifyignore`, `.graphifyrc`, `AGENTS.md`, and local workflow docs in `README.md`), with `graphify-out/` excluded from Git.
 
 ### Changed
 

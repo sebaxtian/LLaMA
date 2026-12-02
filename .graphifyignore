@@ -1,0 +1,4 @@
+# Read-only methodological reference corpora (excluded from graph scan)
+
+docs/es/sdd/
+docs/es/git_workflow/
