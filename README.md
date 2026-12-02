@@ -89,7 +89,54 @@ Every developer working on a clone of this repository MUST follow the dual-ring 
 
 ---
 
-## 5. Licensing & Scope Notice
+## 5. Local Knowledge Graph (`Graphify`)
+
+This repository integrates [Graphify](https://github.com/Graphify-Labs/graphify) at project scope for OpenCode (`.opencode/skills/graphify/`, `.opencode/plugins/graphify.js`, and the `## graphify` section in `AGENTS.md`). The generated graph (`graphify-out/`) is strictly local and excluded from Git via `.gitignore`; read-only methodological corpora (`docs/es/sdd/`, `docs/es/git_workflow/`) are excluded from scans via `.graphifyignore`, and project query defaults live in `.graphifyrc`.
+
+### Prerequisites & One-Time Setup
+
+Graphify (`graphifyy` on PyPI; CLI command `graphify`) requires Python `3.11.5–3.14` and **must not** be installed inside the project `.venv/`. Install it in an isolated `uv` tool environment:
+
+```powershell
+uv tool install "graphifyy[leiden,watch]"
+uv tool update-shell   # if `graphify` is not found in PATH; then restart your shell
+graphify --version
+```
+
+### Building the Local Graph
+
+Open a fresh OpenCode session at the repository root (after `PATH` includes `graphify`) and run:
+
+```text
+/graphify .
+```
+
+Code files are parsed locally with `tree-sitter` AST (no LLM), while allowed Markdown documents are processed through the semantic pass.
+
+### Keeping the Graph Current (Local Workflow)
+
+This repository keeps `hooks/` portable and does **not** use `graphify hook install` (which writes `post-*` hooks containing local absolute Python paths into `core.hooksPath`, adds a merge driver to `.gitattributes`, and refreshes code AST only). Use the local workflow below instead:
+
+| Trigger                                                      | Command                                | What It Updates                                                                                                                                                                |
+| :----------------------------------------------------------- | :------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **After code edits (`src/`, `tests/`, `tools/`, `main.py`)** | `graphify update .`                    | Re-extracts only changed code files locally via SHA256 AST cache (no LLM). Use `graphify update . --force` after a large refactor that reduces node count.                     |
+| **During long coding sessions (optional)**                   | `graphify watch .`                     | Watches files (3 s debounce), rebuilds the code graph automatically on save, and marks `graphify-out/.needs_update` if docs change without invoking an LLM (`Ctrl+C` to stop). |
+| **When closing a Spec (Gates G5/G6) or editing docs**        | `/graphify . --update` _(in OpenCode)_ | Incrementally refreshes both code and Markdown/spec artifacts (`spec.md`, `plan.md`, `tasks.md`, `validation_report.md`, `sdd/INDEX.md`, `CHANGELOG.md`).                      |
+| **Check pending semantic refresh**                           | `graphify check-update .`              | Reports whether documentation/semantic re-extraction is pending.                                                                                                               |
+
+### Querying from the CLI
+
+```powershell
+graphify god-nodes --top 5
+graphify query "<question>"
+graphify explain "<node>"
+graphify path "<node_A>" "<node_B>" --undirected
+graphify affected "<node>" --depth 3
+```
+
+---
+
+## 6. Licensing & Scope Notice
 
 Project licenses apply **exclusively to original material created specifically for `LLaMA`**:
 
